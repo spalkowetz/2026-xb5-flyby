@@ -245,7 +245,7 @@ EVENTS.forEach((e, k) => {
 // ---------- view state ----------
 const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-let W = 0, H = 0, DPR = 1;
+let W = 0, H = 0, DPR = 1, dprOverride = 0, hold = false;
 let t = reduce ? caE.jd : caE.jd - 1.0;
 let playing = !reduce, speedH = 2;
 let yaw = 0, tilt = 0, yawT = 0, tiltT = 0;
@@ -254,7 +254,7 @@ const VIEWS = { top: [0, 0], oblique: [-0.35, 0.95], edge: [0, Math.PI / 2 - 0.0
 const autoZ = document.getElementById('autozoom');
 
 function resize() {
-  const r = cv.getBoundingClientRect(); DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const r = cv.getBoundingClientRect(); DPR = dprOverride || Math.min(window.devicePixelRatio || 1, 2);
   W = r.width; H = r.height; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR);
   makeStars();
 }
@@ -342,7 +342,7 @@ function draw() {
   const ga = ctx.createRadialGradient(a[0], a[1], 0, a[0], a[1], 16); ga.addColorStop(0, 'rgba(255,138,76,.7)'); ga.addColorStop(1, 'rgba(255,138,76,0)');
   ctx.fillStyle = ga; ctx.beginPath(); ctx.arc(a[0], a[1], 16, 0, 7); ctx.fill();
   ctx.fillStyle = '#fff3ea'; ctx.beginPath(); ctx.arc(a[0], a[1], 3.2, 0, 7); ctx.fill();
-  label(META.name, a[0] + 10, a[1] - 10, C.rock, '600 13px ' + css('--f-body'));
+  label(META.name, a[0] + 10, a[1] + 24, C.rock, '600 13px ' + css('--f-body'));
 
   // readouts
   document.getElementById('r-time').textContent = fmtT(t, true);
@@ -450,11 +450,23 @@ resize(); setPlaying(playing);
 let last = performance.now();
 function frame(now) {
   const dt = Math.min((now - last) / 1000, 0.1); last = now;
-  if (playing) { t += dt * speedH / 24; if (t >= T_END) { t = T_END; setPlaying(false); } }
-  if (W) draw();
+  if (playing && !hold) { t += dt * speedH / 24; if (t >= T_END) { t = T_END; setPlaying(false); } }
+  if (W && !hold) draw();
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
+
+// Hook for flyby-kit/capture.js, which renders a video one frame at a time. Unused during normal viewing.
+window.flyby = {
+  name: META.name, start: T_START, end: T_END, caJd: caE.jd, caKm: caE.r, moonJd: caM.jd, moonKm: caM.r, discJd: tDisc,
+  hold(on) { hold = on; setPlaying(false); },
+  size(cssPx, dpr) { dprOverride = dpr; const p = document.querySelector('.plot'); Object.assign(p.style, { position: 'fixed', left: '0', top: '0', width: cssPx + 'px', height: cssPx + 'px', minHeight: '0', zIndex: '9999' }); resize(); },
+  setView(name) { [yawT, tiltT] = VIEWS[name]; yaw = yawT; tilt = tiltT; },
+  setTime(jd) { setTime(jd); },
+  frame() { draw(); return cv; },
+  state() { const pos = at(WW, t), mo = at(MOON, t); return { t, dE: mag(pos), dM: mag(sub(pos, mo)), v: velAt(t) }; },
+  fmtT, LD
+};
 })();
 </script>
 <script>
