@@ -4,6 +4,8 @@ An interactive animation of near-Earth asteroid **2026 XB5** passing well inside
 
 **Live page:** https://spalkowetz.github.io/2026-xb5-flyby/
 
+**Narrated video (YouTube Short):** https://www.youtube.com/shorts/WLL1ocP2y1I
+
 ## The pass
 
 | Time (UTC) | Event |
